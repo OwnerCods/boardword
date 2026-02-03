@@ -1,0 +1,415 @@
+
+
+ Enter password to decrypt private key:123
+
+yarn deploy --network sepolia --tags factory
+
+yarn deploy --network sepolia --tags deployViaFactory
+
+верификация из нардхат
+yarn hardhat-verify --network sepolia 0x0001D54D6f7299Fa6871b0d799D6930cA6180000 "0xc2Bd132Bc87E8E2A305d8D46A4D6657dE502b53e"
+
+yarn verify --network sepolia 0x00ce0a8B0fe328750c1C037d503367E82540dEaD "0xc2Bd132Bc87E8E2A305d8D46A4D6657dE502b53e"
+
+npx hardhat verify --network sepolia 0x00ce0a8B0fe328750c1C037d503367E82540dEaD 0xc2Bd132Bc87E8E2A305d8D46A4D6657dE502b53e
+
+
+
+я использую https://docs.scaffoldeth.io/hooks/useTransactor   https://docs.scaffoldeth.io/hooks/useScaffoldWriteContract https://docs.scaffoldeth.io/hooks/useScaffoldReadContract это перепиши мой компонент с учетом этих хуков нужно сделать ожидание апрув что бы потом подписать функцию addWord   "use client";
+
+import { useAccount, useChainId, useConfig, useWriteContract, useReadContract} from 'wagmi';
+import React, { useState, useEffect } from 'react';
+import { contractAddress, contractAddressWord, contractAddressPS } from "~~/components/contract";
+import { contractAbi,contractAbiWord, contractAbiPS } from "~~/components/contract";
+import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
+import { useRef } from "react";
+import { formatUnits } from 'viem';
+import '~~/styles/globals.css';
+
+
+export default function Page  ()  {
+    const [isMobile, setIsMobile] = useState(false);
+    const { address } = useAccount();
+    const chainId = useChainId();
+    const { chains } = useConfig();
+   
+    const { writeContractAsync } = useWriteContract();
+    const [loading, setLoading] = useState(false);
+    const [success, setSuccess] = useState(false);
+    
+  
+    const isSepolia = chainId === 11155111;
+  
+    const shortenAddress = (addr: string): string => {
+      if (!addr) return '';
+      return addr.substring(0, 6) + '...' + addr.substring(addr.length - 4);
+    };
+  
+    useEffect(() => {
+      const checkMobile = () => {
+        setIsMobile(window.innerWidth < 768);
+      };
+  
+      checkMobile();
+      
+      window.addEventListener("resize", checkMobile);
+
+      return () => window.removeEventListener("resize", checkMobile);
+    }, []);
+  
+    
+  
+    const { data: name } = useReadContract({
+      address: contractAddressPS,
+      functionName: 'name',
+      abi: contractAbiPS,
+    });
+  
+    const { data: symbol } = useReadContract({
+      address: contractAddressPS,
+      functionName: 'symbol',
+      abi: contractAbiPS,
+    });
+  
+   
+    const { data: readWordMoney, isLoading: isReading } = useReadContract({
+      address: contractAddressWord,
+      functionName: 'messages',
+      abi: contractAbiWord,
+      args: [0],
+    });
+ 
+  
+    const { data: balanceOf} = useReadContract({
+      address: contractAddressPS,
+      abi: contractAbiPS,
+      functionName: 'balanceOf',
+      args: [address],
+    }) as { data: bigint | undefined };
+  
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      const formData = new FormData(e.currentTarget);
+      const ethValue = formData.get("value") as string;
+    
+      try {
+        if (!ethValue) throw new Error("Введите сумму");
+    
+        const ethToWei = BigInt(Number(ethValue) * 1e18); // Преобразуем ETH → wei
+    
+        await writeContractAsync({
+          address: contractAddressPS,
+          abi: contractAbiPS,
+          functionName: "buyOnPresale",
+          value: ethToWei,
+          args: [], // Эта функция не требует аргументов
+        });
+    
+        alert("🎉 Токены успешно заминчены!");
+      } catch (err) {
+        console.error("Ошибка при минте:", err);
+        alert("❌ Ошибка при отправке транзакции. Проверь консоль.");
+      }
+    };
+    
+      
+
+    const { data: tokenFee } = useReadContract({
+  address: contractAddressWord,
+  abi: contractAbiWord,
+  functionName: "tokenFee",
+});
+
+
+
+
+const handleSubmit2 = async (e: React.FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
+  const formData = new FormData(e.currentTarget);
+  const word = formData.get("value2") as string;
+
+  try {
+    if (!word) throw new Error("Введите слово");
+
+    // 1. Сначала делаем approve
+    await writeContractAsync({
+      address: contractAddressPS,
+      abi: contractAbiPS,
+      functionName: "approve",
+      args: [contractAddressWord, tokenFee ], // Разрешаем контракту списывать токены
+    });
+
+    // 2. Затем вызываем addWord
+    await writeContractAsync({
+      address: contractAddressWord,
+      abi: contractAbiWord,
+      functionName: "addWord",
+      args: [word],
+    });
+
+    alert("🎉 Слово успешно сохранено!");
+  } catch (err) {
+    console.error("Ошибка при сохранении слова:", err);
+    alert(`❌ Ошибка: ${err instanceof Error ? "у Вас нет токенов для оплаты купите PLX token! " : "Неизвестная ошибка"}`);
+  }
+};
+  
+
+  const sectionRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "end start"],
+  });
+
+  const cachedValueRef = useRef<string | null>(null);
+ useEffect(() => {
+  if (readWordMoney) {
+    cachedValueRef.current = readWordMoney.toString();
+  }
+}, [readWordMoney]);
+
+
+
+const cachedValue = cachedValueRef.current;
+  return (
+    <section
+      ref={sectionRef}
+      className=" py-24 p-10 overflow-x-clip"
+      style={{ position: 'relative' }}
+    >
+      <div className="container">
+        <div className="section-heading w-full">
+          <div className="flex justify-center">
+            <div className="tag "> 
+               <motion.button
+                  whileHover={{ scale: 1.1 }}
+                   whileTap={{ scale: 0.9 }}
+     
+                 >
+                   Boost your productivity
+                </motion.button>
+            </div>
+          </div>
+         
+   
+          
+        </div>
+        
+       
+        <div className="relative  text-center ">
+
+        <motion.div className="section-title pt-10 text-2xl md:text-3xl text-center font-bold"
+      initial={{ opacity: 0, y: -50 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 50 }}
+      transition={{ duration: 1 }}
+    >
+     <h1>  Web3 technologies in action!  </h1>
+    </motion.div>
+        </div>
+
+
+        <div className="relative">
+
+        {/* <p className="relative section-description mt-5 w-full text-center  ">
+        Демонстрационная страница показывает интеграцию блокчейна с DApp 
+        (децентрализованным приложением). Здесь вы можете увидеть, как смарт-контракты взаимодействуют с интерфейсом,
+         обеспечивая безопасные и прозрачные транзакции без посредников.
+          </p> */}
+           <p className="relative section-description mt-5 w-full text-center  ">
+        The demo page shows the integration of the blockchain with a DApp 
+        (decentralized application). Here you can see how smart contracts interact with the interface, 
+        enabling secure and transparent transactions without intermediaries.
+          </p>
+<div className='text-center collapse collapse-plus bg-base-100 p-4'>
+  <div className="h-1 my-4 bg-gradient-to-r from-transparent via-gray-400 to-transparent"></div>
+          <h3 className='font-bold text-xl'><br/>
+           User Account:{" "}
+            {address ? (isMobile ? shortenAddress(address) : address) : "Not connected"}
+          </h3>
+
+           {/* <div className={isSepolia ? 'text-[#010d3e]  font-semibold ' : 'text-red-600 font-semibold'}>
+                  <p >Chain ID: {chainId}</p>
+                  <p>Network: {currentChain?.name}</p>
+          </div>   */}
+          <br/>
+              <h2 className='font-bold text-xl'>
+                {isSepolia ? 'Contract Address: ' : 'ONLY SEPOLIA'}
+                {contractAddressPS && isSepolia && (
+                  <span className="text-[#010d3e] font-semibold">
+                    <a
+                      href={`https://sepolia.etherscan.io/address/${contractAddressPS}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="title-2 chainColor"
+                    >
+                      {isMobile ? shortenAddress(contractAddressPS) : contractAddressPS}
+                    </a>
+                  </span>
+                )}
+              </h2>
+              <p className='font-bold text-xl' >Name Token : {name?.toString()} ( {symbol?.toString()} )</p>
+ <div className="h-1 my-4 bg-gradient-to-r from-transparent via-gray-400 to-transparent"></div>
+
+</div>
+                
+          <div className="flex flex-col space-y-4 items-center  pt-10">
+
+                
+
+                <AnimatePresence>
+                  {loading && (
+                    <motion.div
+                      className="w-6 h-6 border-4 border-blue-400 border-t-transparent rounded-full animate-spin"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                    />
+                  )}
+                </AnimatePresence>
+
+             
+              
+              
+                
+              
+
+      <div className=" text-center mb-2 collapse collapse-plus bg-base-100 p-4">
+        <div className="h-1 my-4 bg-gradient-to-r from-transparent via-gray-400 to-transparent"></div><br/>
+            <h2 className="text-center">Buy PLX token cheaper on presale <br/> ERC20 Ehtereum</h2><br/>
+            <h2 className='font-bold text-xl'>
+                {isSepolia ? 'Contract Address: ' : 'ONLY SEPOLIA'}
+                {contractAddressPS && isSepolia && (
+                  <span className="text-[#010d3e] font-semibold">
+                    <a
+                      href={`https://sepolia.etherscan.io/address/${contractAddressPS}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="title-2 chainColor"
+                    >
+                      {isMobile ? shortenAddress(contractAddressPS) : contractAddressPS}
+                    </a>
+                  </span>
+                )}
+              </h2>
+              
+              
+            <form onSubmit={handleSubmit} className="space-y-4 pt-10">
+                <input
+                  name="value"
+                  placeholder="0.01"
+                  required
+                  className="border p-2 rounded"
+                />
+                <button type="submit" className="bg-[#010d3e] hover:bg-[#4035dd] text-white border border-gray-400 font-bold px-4 ml-2 py-2 rounded-lg">
+                  Mint PLX tokens
+                </button>
+             </form>
+              <p >
+                  You Balance PLX token:{" "}
+                  {!isSepolia
+                    ? "Reading..."
+                    : balanceOf
+                    ? `${formatUnits(balanceOf, 18)} PLX`
+                    : "No Data "}
+              </p>
+              <br/>
+             
+              <div className="h-1 my-4 bg-gradient-to-r from-transparent via-gray-400 to-transparent"></div><br/>
+              
+               <h2 className="text-center">Pay with your 0.01 PLX token //buy there &#9757;//<br/> and it will be recorded on the blockchain forever. </h2><br/>
+                         <h2 className='font-bold text-xl'>
+                {isSepolia ? 'Contract Address: ' : 'ONLY SEPOLIA'}
+                {contractAddress && isSepolia && (
+                  <span className="text-[#010d3e] font-semibold">
+                    <a
+                      href={`https://sepolia.etherscan.io/address/${contractAddressWord}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="title-2 chainColor"
+                    >
+                      {isMobile ? shortenAddress(contractAddressWord) : contractAddressWord}
+                    </a>
+                  </span>
+                )}
+              </h2>
+                <br/>
+          
+                  <form onSubmit={handleSubmit2} className="space-y-4 pt-10">
+                    <input
+                      name="value2"  // Должно совпадать с formData.get("value")
+                      placeholder="Input Text"
+                      required
+                      className="border p-2 rounded"
+                    /> 
+                    <button type="submit" className="bg-[#010d3e] hover:bg-[#4035dd] text-white border border-gray-400 font-bold px-4 py-2 ml-2 rounded-lg">
+                      Send text 
+                    </button>
+                  </form>
+              
+                    <p className="mt-2">
+                Your Blockchain word: 
+              </p>
+<div className="relative overflow-hidden border border-gray-400 bg-gray-300 py-6 rounded-xl">
+  {/* Постоянно анимирующийся контейнер (не зависит от состояния) */}
+  <motion.div
+    className="flex gap-12 whitespace-nowrap"
+    animate={{ x: ["0%", "-50%"] }}
+    transition={{ duration: 10, ease: "linear", repeat: Infinity }}
+  >
+    {[...Array(2)].map((_, index) => (
+      <div key={index} className="flex gap-12">
+        {[...Array(3)].map((_, i) => (
+          <h2 key={`${index}-${i}`} className="mx-4 text-xl font-semibold text-black">
+            🌟 <span>{cachedValue}</span> 🌟🌟<span>{cachedValue}</span>
+          </h2>
+        ))}
+      </div>
+    ))}
+  </motion.div>
+
+  {/* Overlay слой, который обновляется, но не перерисовывает motion.div 
+  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+    <h2 className="text-xl font-semibold text-black">
+      {isReading ? "Reading..." : readWordMoney?.toString() || "No data"}
+    </h2>
+  </div> */}
+</div>
+
+
+        <div className="h-1 my-4 bg-gradient-to-r from-transparent via-gray-400 to-transparent"></div>
+</div>  
+
+       <br/>
+
+        </div>
+        </div>
+    </div>
+     
+    </section>
+  );
+};
+ хочу что бы апрув был в одной кнопке,  нужно подтвеждение апрув, а после  вызов addWord,  но также была проверка allowance если уже был апрув раньше , такие условия 1 еесть апрув 2 Если allowance < 0.01 вызывает approve 3 После подтверждения approve — вызывает addWord() 4 Если allowance > 0.01 сразу вызывает addWord()  стандарта ERC20  , это смарт контракт WordGame function addWord(string memory newWord) public nonReentrant {
+    // Проверка оплаты токенами
+    require(paymentToken != address(0), "Payment token not set");
+    
+    IERC20 token = IERC20(paymentToken);
+    require(token.balanceOf(msg.sender) >= tokenFee, "Insufficient token balance");
+    require(token.allowance(msg.sender, address(this)) >= tokenFee, "Insufficient allowance");
+    
+    // Перевод токенов комиссии
+    bool success = token.transferFrom(msg.sender, feeRecipient, tokenFee);
+    require(success, "Token transfer failed");
+
+    // Добавление слова
+        if (messages.length < maxWords) {
+            messages.push(Message(newWord, msg.sender));
+            emit WordAdded(newWord, msg.sender, messages.length - 1);
+             } else {
+            messages[currentIndex] = Message(newWord, msg.sender);
+            emit WordAdded(newWord, msg.sender, currentIndex);
+            currentIndex = (currentIndex + 1) % maxWords;
+        }
+    } есть useContractWrite на addWord() , достаточно wagmi, по возможности используй хуки useScaffoldWriteContract, useScaffoldReadContract const transactor = useTransactor();
+
+await writeTx();

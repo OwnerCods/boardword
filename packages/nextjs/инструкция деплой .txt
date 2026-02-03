@@ -1,0 +1,29 @@
+prettier comands ctrl+~   npx prettier --write app/crypto/page.tsx     по горячим клавишам (Shift+Alt+F) или при сохранении (Ctrl+S) в VS Code
+
+1.  package.json
+
+{
+  "name": "sgi",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build && next export",
+    "start": "next start",
+    "lint": "next lint"
+  },
+
+2. next.config.mjs
+
+const nextConfig = {
+  output: 'export',
+ images: {
+  unoptimized: true,
+},
+
+( При оптимизации изображений в Next.js настоятельно рекомендуется использовать дополнительный пакет 'sharp'. Запустите 'npm i sharp', и Next.js будет автоматически использовать его для оптимизации изображений.)
+
+
+перейти на E:\Scaffold_New\my-dapp-example\packages\nextjs
+
+3.npm run build  или  npx run build 

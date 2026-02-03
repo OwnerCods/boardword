@@ -1,0 +1,259 @@
+.liveChat {
+  position: fixed;
+  bottom: 20px;
+  right: 100px;
+  width: 300px;
+  height: 400px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: all 0.3s ease-in-out;
+  z-index: 1000;
+}
+
+
+.liveChat.closed {
+  height: 60px;
+  width: 300px;
+}
+
+.chatHeader {
+  background: linear-gradient(135deg, #385183 0%, #323f61 100%);
+  padding: 15px;
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  min-height: 60px;
+  user-select: none;
+}
+
+.chatClose {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.chatClose:hover {
+  transform: scale(1.1);
+}
+
+.chatTitleBlock {
+  flex-grow: 1;
+  margin-left: 15px;
+}
+
+.supportTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.supportDescription {
+  font-size: 13px;
+  color: #b5d1f5;
+  display: block;
+  margin-top: 2px;
+  margin-bottom: 4px;
+}
+
+.chat {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chatHistory {
+  flex-grow: 1;
+  padding: 15px;
+  overflow-y: auto;
+  background-color: #f7f9fa;
+}
+
+.chatHistory::-webkit-scrollbar {
+  width: 6px;
+}
+
+.chatHistory::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+.chatHistory::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 3px;
+}
+
+.chatHistory::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+.chatMessage {
+  margin-bottom: 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.messageAvatar {
+  font-size: 32px;
+  flex-shrink: 0;
+}
+
+.messageContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.messageContent h5 {
+  margin: 0 0 5px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #007bff;
+}
+
+.chatMessageContent {
+  background: #e6f0ff;
+  padding: 10px 14px;
+  border-radius: 15px 15px 15px 2px;
+  max-width: 85%;
+  word-wrap: break-word;
+}
+
+.chatMessageContent p {
+  margin: 0 0 5px 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #333;
+}
+
+.chatTime {
+  display: block;
+  font-size: 11px;
+  color: #666;
+  text-align: right;
+}
+
+/* Стили для сообщений пользователя */
+.userMessage {
+  flex-direction: row-reverse;
+}
+
+.userMessage .messageContent h5 {
+  color: #28a745;
+  text-align: right;
+}
+
+.userMessage .chatMessageContent {
+  background: #dcf8c6;
+  border-radius: 15px 15px 2px 15px;
+  margin-left: auto;
+}
+
+.userMessage .chatTime {
+  text-align: left;
+}
+
+.inputContainer {
+  flex-shrink: 0;
+  padding: 12px;
+  border-top: 1px solid #eee;
+  display: flex;
+  background-color: #fff;
+  align-items: center;
+  gap: 10px;
+}
+
+.inputBlock {
+  flex-grow: 1;
+  border: 1px solid #dddddd;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.inputBlock input {
+  color: #0a0a0a;
+  border: none;
+  padding: 10px 15px;
+  font-size: 14px;
+  width: 100%;
+  outline: none;
+  font-family: inherit;
+}
+
+.sendButton {
+  cursor: pointer;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #4a6291f5;
+  border: none;
+  border-radius: 50%;
+  transition: background-color 0.2s;
+  flex-shrink: 0;
+}
+
+.sendButton:hover {
+  background-color: #323f61;
+}
+
+.sendButton:active {
+  transform: scale(0.95);
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+  .liveChat {
+    width: calc(100vw - 40px);
+    height: calc(100vh - 200px);
+    bottom: 10px;
+    right: 30px;
+    margin-bottom: 40px;
+    
+  }
+
+  .liveChat.closed {
+    width: 280px;
+    height: 60px;
+  }
+
+  @media (max-width: 768px) {
+  .liveChat.closed {
+    margin-bottom: 40px;
+    width: 160px;
+    height: 50px;
+    
+  }
+}
+  
+  }
+
+  .dot {
+  width: 8px; /* Размер точки */
+  height: 8px;
+  background-color: #12d875; /* Зеленый цвет */
+  border-radius: 50%; /* Делает элемент круглым */
+  animation: blink 1.5s infinite; /* Применяет анимацию "blink" */
+  box-shadow: 0 0 7px 3px #4ee471; 
+   
+}
+
+/* Определение ключевых кадров анимации */
+@keyframes blink {
+  0%, 100% {
+    opacity: 1; /* Полностью виден */
+  }
+  50% {
+    opacity: 0.2; /* Более прозрачный */
+  }
+}

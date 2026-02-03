@@ -1,0 +1,77 @@
+import { NextRequest, NextResponse } from 'next/server';
+import fs from 'fs/promises';
+import path from 'path';
+
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "8543984400:AAGIPsMuH8YB0KA-Z4A4XzXDNnzsauVhA5Q";
+const MESSAGE_FILE_PATH = path.join(process.cwd(), 'data', 'message.txt');
+
+interface TelegramUpdate {
+  update_id: number;
+  message?: {
+    message_id: number;
+    from: {
+      id: number;
+      first_name: string;
+    };
+    chat: {
+      id: number;
+    };
+    text?: string;
+  };
+}
+
+async function saveMessage(text: string): Promise<void> {
+  try {
+    const dir = path.dirname(MESSAGE_FILE_PATH);
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(MESSAGE_FILE_PATH, text.trim(), 'utf-8');
+  } catch (error) {
+    console.error('Error saving message:', error);
+  }
+}
+
+async function sendTelegramMessage(chatId: number, text: string): Promise<void> {
+  try {
+    const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
+    await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: `<b>Ваше сообщение отправилось:</b> (${text})`,
+        parse_mode: 'HTML',
+      }),
+    });
+  } catch (error) {
+    console.error('Error sending Telegram message:', error);
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const update: TelegramUpdate = await request.json();
+
+    if (update.message && update.message.text) {
+      const text = update.message.text;
+      const chatId = update.message.chat.id;
+
+      // Игнорируем команду /start и короткие сообщения
+      if (text.length > 4 && text !== '/start') {
+        await saveMessage(text);
+        await sendTelegramMessage(chatId, text);
+      }
+    }
+
+    return NextResponse.json({ ok: true }, { status: 200 });
+  } catch (error) {
+    console.error('Error in telegram webhook:', error);
+    return NextResponse.json({ ok: false }, { status: 200 });
+  }
+}
+
+// Для проверки webhook
+export async function GET() {
+  return NextResponse.json({ status: 'Telegram webhook is ready' });
+}

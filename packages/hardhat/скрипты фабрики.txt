@@ -1,0 +1,277 @@
+// deploy/01_deploy_factory.ts
+
+import { HardhatRuntimeEnvironment } from "hardhat/types";
+import { DeployFunction } from "hardhat-deploy/types";
+import { Contract } from "ethers";
+
+const deployFactory: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
+  const { deployer } = await hre.getNamedAccounts();
+  const { deploy, log } = hre.deployments;
+
+  const deployment = await deploy("FactoryAssembly", {
+    from: deployer,
+    args: [],
+    log: true,
+    autoMine: true,
+  });
+
+  const factory = await hre.ethers.getContract<Contract>("FactoryAssembly", deployer);
+
+  log("✅ Factory deployed at:", factory.address);
+  log("🔹 Скопируйте этот адрес и используйте его для расчёта salt.");
+};
+
+export default deployFactory;
+deployFactory.tags = ["factory"];
+
+
+
+====================================================================сохраняет также в Nextjs, сохраняет в ручную artifact (build-info) soltcinputs JSON
+
+import { HardhatRuntimeEnvironment } from "hardhat/types";
+import { DeployFunction } from "hardhat-deploy/types";
+import path from "path";
+import fs from "fs";
+
+const OWNER_ADDRESS = "0xc2Bd132Bc87E8E2A305d8D46A4D6657dE502b53e";
+const FACTORY_ADDRESS = "0x3646dd6dae911e1663925db409fDFA3d915fBc37";
+const SALT = BigInt("63040559662126249884468298022316942723767777733800587196197479740696337705001");
+
+const deployViaFactory: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
+  const { ethers, deployments, artifacts } = hre;
+  const [deployer] = await ethers.getSigners();
+
+  console.log("👤 Deployer:", deployer.address);
+
+  const factory = await ethers.getContractAt("FactoryAssembly", FACTORY_ADDRESS);
+  const bytecode = await factory.getBytecode(OWNER_ADDRESS);
+
+  const predictedAddress = await factory.getAddress(bytecode, SALT);
+  console.log("🔮 Predicted address:", predictedAddress);
+
+  console.log("🚀 Deploying...");
+  const tx = await factory.deploy(bytecode, SALT);
+  const receipt = await tx.wait();
+
+  if (!receipt?.status) {
+    throw new Error("❌ Transaction failed or receipt is null");
+  }
+
+  const factoryInterface = factory.interface;
+  let deployedAddress: string | null = null;
+
+  for (const log of receipt.logs) {
+    try {
+      const parsedLog = factoryInterface.parseLog(log);
+      if (parsedLog?.name === "Deployed") {
+        deployedAddress = parsedLog.args.addr;
+        break;
+      }
+    } catch {
+      // ignore non-matching logs
+    }
+  }
+
+  if (!deployedAddress) {
+    throw new Error("❌ Deployed event not found");
+  }
+
+  console.log("📦 Deployed address:", deployedAddress);
+
+  if (deployedAddress.toLowerCase() !== predictedAddress.toLowerCase()) {
+    console.error("⚠️ Адреса не совпадают!");
+  } else {
+    console.log("✅ Успех! Адреса совпали.");
+  }
+
+  // 💾 Сохраняем артефакт вручную
+  await deployments.save("WordGame", {
+    address: deployedAddress,
+    abi: (await deployments.getArtifact("WordGame")).abi,
+  });
+
+  // ✨ Сохраняем входные данные компиляции в solcInputs
+  const buildInfo = await artifacts.getBuildInfo("contracts/WordGame.sol:WordGame");
+  if (buildInfo) {
+    const solcInput = buildInfo.input;
+    const solcInputsDir = path.join(__dirname, "..", "deployments", "solcInputs");
+
+    // Убедимся, что папка существует
+    if (!fs.existsSync(solcInputsDir)) {
+      fs.mkdirSync(solcInputsDir, { recursive: true });
+    }
+
+    const solcInputPath = path.join(solcInputsDir, `${buildInfo.id}.json`);
+    fs.writeFileSync(solcInputPath, JSON.stringify(solcInput, null, 2));
+
+    console.log(`📝 solcInput сохранён: ${solcInputPath}`);
+  } else {
+    console.warn("⚠️ buildInfo для WordGame не найден");
+  }
+};
+
+export default deployViaFactory;
+deployViaFactory.tags = ["deployViaFactory"];
+
+
+
+================================запасной 
+
+import { HardhatRuntimeEnvironment } from "hardhat/types";
+import { DeployFunction } from "hardhat-deploy/types";
+import { writeFileSync } from "fs";
+import path from "path";
+
+const OWNER_ADDRESS = "0xc2Bd132Bc87E8E2A305d8D46A4D6657dE502b53e";
+const FACTORY_ADDRESS = "0xb502Df43641F25c3526Bd1eDE9F5F9D6139eBe98";
+const SALT = BigInt("38779449711005434564691902249928990436964795288111135987128980409358550738361");
+
+const deployViaFactory: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
+  const { ethers, deployments, artifacts } = hre;
+  const [deployer] = await ethers.getSigners();
+
+  console.log("👤 Deployer:", deployer.address);
+
+  const factory = await ethers.getContractAt("FactoryAssembly", FACTORY_ADDRESS);
+  const bytecode = await factory.getBytecode(OWNER_ADDRESS);
+
+  const predictedAddress = await factory.getAddress(bytecode, SALT);
+  console.log("🔮 Predicted address:", predictedAddress);
+
+  console.log("🚀 Deploying...");
+  const tx = await factory.deploy(bytecode, SALT);
+  const receipt = await tx.wait();
+
+  if (!receipt?.status) {
+    throw new Error("❌ Transaction failed or receipt is null");
+  }
+
+  const factoryInterface = factory.interface;
+  let deployedAddress: string | null = null;
+
+  for (const log of receipt.logs) {
+    try {
+      const parsedLog = factoryInterface.parseLog(log);
+      if (parsedLog?.name === "Deployed") {
+        deployedAddress = parsedLog.args.addr;
+        break;
+      }
+    } catch {
+      // игнорируем неподходящие логи
+    }
+  }
+
+  if (!deployedAddress) {
+    throw new Error("❌ Deployed event not found");
+  }
+
+  console.log("📦 Deployed address:", deployedAddress);
+
+  if (deployedAddress.toLowerCase() !== predictedAddress.toLowerCase()) {
+    console.error("⚠️ Адреса не совпадают!");
+  } else {
+    console.log("✅ Успех! Адреса совпали.");
+  }
+
+  // 💾 Регистрируем контракт в deployments
+  await deployments.save("WordGame", {
+    address: deployedAddress,
+    abi: (await deployments.getArtifact("WordGame")).abi,
+  });
+
+  // 🧠 Сохраняем solcInput для верификации
+  const buildInfo = await artifacts.getBuildInfo("contracts/WordGame.sol:WordGame");
+  if (!buildInfo) {
+    throw new Error("❌ Build info for WordGame not found.");
+  }
+
+  const solcInput = buildInfo.input;
+  const solcInputPath = path.join(__dirname, "..", "deployments", "solcInputs", "WordGame.json");
+
+  writeFileSync(solcInputPath, JSON.stringify(solcInput, null, 2));
+  console.log("📝 Сохранён входной файл компиляции:", solcInputPath);
+};
+
+export default deployViaFactory;
+deployViaFactory.tags = ["deployViaFactory"];
+
+и еще без добавл в deployments
+import { HardhatRuntimeEnvironment } from "hardhat/types";
+import { DeployFunction } from "hardhat-deploy/types";
+import { writeFileSync } from "fs";
+import path from "path";
+
+const OWNER_ADDRESS = "0xc2Bd132Bc87E8E2A305d8D46A4D6657dE502b53e";
+const FACTORY_ADDRESS = "0xb502Df43641F25c3526Bd1eDE9F5F9D6139eBe98";
+const SALT = BigInt("38779449711005434564691902249928990436964795288111135987128980409358550738361");
+
+const deployViaFactory: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
+  const { ethers, deployments, artifacts } = hre;
+  const [deployer] = await ethers.getSigners();
+
+  console.log("👤 Deployer:", deployer.address);
+
+  const factory = await ethers.getContractAt("FactoryAssembly", FACTORY_ADDRESS);
+  const bytecode = await factory.getBytecode(OWNER_ADDRESS);
+
+  const predictedAddress = await factory.getAddress(bytecode, SALT);
+  console.log("🔮 Predicted address:", predictedAddress);
+
+  console.log("🚀 Deploying...");
+  const tx = await factory.deploy(bytecode, SALT);
+  const receipt = await tx.wait();
+
+  if (!receipt?.status) {
+    throw new Error("❌ Transaction failed or receipt is null");
+  }
+
+  const factoryInterface = factory.interface;
+  let deployedAddress: string | null = null;
+
+  for (const log of receipt.logs) {
+    try {
+      const parsedLog = factoryInterface.parseLog(log);
+      if (parsedLog?.name === "Deployed") {
+        deployedAddress = parsedLog.args.addr;
+        break;
+      }
+    } catch {
+      // игнорируем неподходящие логи
+    }
+  }
+
+  if (!deployedAddress) {
+    throw new Error("❌ Deployed event not found");
+  }
+
+  console.log("📦 Deployed address:", deployedAddress);
+
+  if (deployedAddress.toLowerCase() !== predictedAddress.toLowerCase()) {
+    console.error("⚠️ Адреса не совпадают!");
+  } else {
+    console.log("✅ Успех! Адреса совпали.");
+  }
+
+  // 💾 Регистрируем контракт в deployments
+  await deployments.save("WordGame", {
+    address: deployedAddress,
+    abi: (await deployments.getArtifact("WordGame")).abi,
+  });
+
+  // 🧠 Сохраняем solcInput для верификации
+  const buildInfo = await artifacts.getBuildInfo("contracts/WordGame.sol:WordGame");
+  if (!buildInfo) {
+    throw new Error("❌ Build info for WordGame not found.");
+  }
+
+  const solcInput = buildInfo.input;
+  const solcInputPath = path.join(__dirname, "..", "deployments", "solcInputs", "WordGame.json");
+
+  writeFileSync(solcInputPath, JSON.stringify(solcInput, null, 2));
+  console.log("📝 Сохранён входной файл компиляции:", solcInputPath);
+};
+
+export default deployViaFactory;
+deployViaFactory.tags = ["deployViaFactory"];
+
+

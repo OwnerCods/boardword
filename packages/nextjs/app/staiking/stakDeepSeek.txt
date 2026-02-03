@@ -1,0 +1,534 @@
+"use client";
+
+import {
+  usePublicClient,
+  useAccount,
+  useChainId,
+  useWriteContract,
+  useReadContract,
+} from 'wagmi'
+import React, { useState, useEffect } from 'react'
+import {
+  contractAddressStaking,
+  contractAddressTokenStaking,
+  contractAddressPS,
+} from '~~/components/contract'
+import {  contractAbiTokenStaking } from '~~/components/contract'
+import { motion, AnimatePresence } from 'framer-motion'
+import { useRef } from 'react'
+import { formatUnits, parseUnits } from 'viem'
+import '~~/styles/globals.css'
+
+// ABI для стейкинга (добавьте в ваш файл контрактов)
+const contractAbiStaking = [{"inputs":[],"name":"InvalidInitialization","type":"error"},{"inputs":[],"name":"NotInitializing","type":"error"},{"inputs":[{"internalType":"address","name":"owner","type":"address"}],"name":"OwnableInvalidOwner","type":"error"},{"inputs":[{"internalType":"address","name":"account","type":"address"}],"name":"OwnableUnauthorizedAccount","type":"error"},{"inputs":[],"name":"ReentrancyGuardReentrantCall","type":"error"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"uint64","name":"version","type":"uint64"}],"name":"Initialized","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"previousOwner","type":"address"},{"indexed":true,"internalType":"address","name":"newOwner","type":"address"}],"name":"OwnershipTransferred","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"address","name":"token","type":"address"},{"indexed":false,"internalType":"uint256","name":"amount","type":"uint256"}],"name":"Recovered","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"uint256","name":"reward","type":"uint256"}],"name":"RewardAdded","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"user","type":"address"},{"indexed":false,"internalType":"uint256","name":"reward","type":"uint256"}],"name":"RewardPaid","type":"event"},{"anonymous":false,"inputs":[{"indexed":false,"internalType":"uint256","name":"newDuration","type":"uint256"}],"name":"RewardsDurationUpdated","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"user","type":"address"},{"indexed":false,"internalType":"uint256","name":"amount","type":"uint256"}],"name":"Staked","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"user","type":"address"},{"indexed":false,"internalType":"uint256","name":"amount","type":"uint256"}],"name":"Withdrawn","type":"event"},{"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"_balances","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"_totalSupply","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"account","type":"address"}],"name":"balanceOf","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"community","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"account","type":"address"}],"name":"earned","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"exit","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[],"name":"getReward","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[],"name":"getRewardForDuration","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"holdingTime","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"_rewardsToken","type":"address"},{"internalType":"address","name":"_stakingToken","type":"address"}],"name":"initialize","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"isBlackListed","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"account","type":"address"}],"name":"isBlackListedAddress","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"lastTimeRewardApplicable","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"lastUpdateTime","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint256","name":"reward","type":"uint256"}],"name":"notifyRewardAmount","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[],"name":"owner","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"periodFinish","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"tokenAddress","type":"address"},{"internalType":"uint256","name":"tokenAmount","type":"uint256"}],"name":"recoverERC20","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[],"name":"renounceOwnership","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[],"name":"rewardPerToken","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"rewardPerTokenStored","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"rewardRate","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"rewards","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"rewardsDuration","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"rewardsToken","outputs":[{"internalType":"contract IERC20Upgradeable","name":"","type":"address"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint256","name":"_rewardsDuration","type":"uint256"}],"name":"setRewardsDuration","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"uint256","name":"amount","type":"uint256"}],"name":"stake","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[],"name":"stakingToken","outputs":[{"internalType":"contract IERC20Upgradeable","name":"","type":"address"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"totalFees","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[],"name":"totalSupply","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"newOwnerCom","type":"address"}],"name":"transferFeesWallet","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"address","name":"newOwner","type":"address"}],"name":"transferOwnership","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"address","name":"account","type":"address"},{"internalType":"bool","name":"excluded","type":"bool"}],"name":"updateBlackList","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"uint256","name":"_totalFees","type":"uint256"}],"name":"updateFees","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"uint256","name":"_holdingTime","type":"uint256"}],"name":"updateHoldingTime","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"uint256","name":"timestamp","type":"uint256"}],"name":"updatePeriodFinish","outputs":[],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"userLastStackedTime","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"userRewardPerTokenPaid","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint256","name":"amount","type":"uint256"}],"name":"withdraw","outputs":[],"stateMutability":"nonpayable","type":"function"}] as const;
+
+
+
+export default function Page() {
+  const [isMobile, setIsMobile] = useState(false)
+  const { address } = useAccount()
+  const chainId = useChainId()
+  const { writeContractAsync } = useWriteContract()
+  const [loading, setLoading] = useState(false)
+  const publicClient = usePublicClient()
+  const isSepolia = chainId === 11155111
+
+  const shortenAddress = (addr: string): string => {
+    if (!addr) return ''
+    return addr.substring(0, 6) + '...' + addr.substring(addr.length - 4)
+  }
+
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768)
+    }
+
+    checkMobile()
+    window.addEventListener('resize', checkMobile)
+    return () => window.removeEventListener('resize', checkMobile)
+  }, [])
+
+  // Staking contract reads
+  const { data: totalStaked } = useReadContract({
+    address: contractAddressStaking,
+    functionName: 'totalSupply',
+    abi: contractAbiStaking,
+  })
+
+  const { data: userStakedBalance } = useReadContract({
+    address: contractAddressStaking,
+    functionName: 'balanceOf',
+    abi: contractAbiStaking,
+    args: [contractAddressStaking],
+  })
+
+  const { data: userRewards } = useReadContract({
+    address: contractAddressStaking,
+    functionName: 'earned',
+    abi: contractAbiStaking,
+    args: [contractAddressStaking],
+  })
+
+  const { data: rewardsDuration } = useReadContract({
+    address: contractAddressStaking,
+    functionName: 'rewardsDuration',
+    abi: contractAbiStaking,
+  })
+
+  const { data: periodFinish } = useReadContract({
+    address: contractAddressStaking,
+    functionName: 'periodFinish',
+    abi: contractAbiStaking,
+  })
+
+  const { data: rewardRate } = useReadContract({
+    address: contractAddressStaking,
+    functionName: 'rewardRate',
+    abi: contractAbiStaking,
+  })
+
+  const { data: holdingTime } = useReadContract({
+    address: contractAddressStaking,
+    functionName: 'holdingTime',
+    abi: contractAbiStaking,
+  })
+
+  const { data: totalFees } = useReadContract({
+    address: contractAddressStaking,
+    functionName: 'totalFees',
+    abi: contractAbiStaking,
+  })
+
+  const { data: userLastStakedTime } = useReadContract({
+    address: contractAddressStaking,
+    functionName: 'userLastStackedTime',
+    abi: contractAbiStaking,
+    args: [contractAddressStaking],
+  })
+
+  const { data: isBlacklisted } = useReadContract({
+    address: contractAddressStaking,
+    functionName: 'isBlackListed',
+    abi: contractAbiStaking,
+    args: [contractAddressStaking],
+  })
+
+  // Расчет APR на основе rewardRate и totalStaked
+  const calculateAPR = () => {
+    if (!rewardRate || !totalStaked || totalStaked === BigInt(0)) return 0
+    
+    const annualRewards = Number(rewardRate) * 365 * 24 * 60 * 60 // rewardRate в секундах
+    const totalStakedNum = Number(formatUnits(totalStaked, 18))
+    if (totalStakedNum === 0) return 0
+    
+    return (annualRewards / totalStakedNum) * 100
+  }
+
+  const apr = calculateAPR()
+
+  // Проверка, можно ли выводить без комиссии
+  const canWithdrawWithoutFee = () => {
+    if (!userLastStakedTime || !holdingTime) return false
+    const currentTime = Math.floor(Date.now() / 1000)
+    return currentTime - Number(userLastStakedTime) >= Number(holdingTime)
+  }
+
+  const { data: name } = useReadContract({
+    address: contractAddressTokenStaking,
+    functionName: 'name',
+    abi: contractAbiTokenStaking,
+  })
+
+  const { data: symbol } = useReadContract({
+    address: contractAddressTokenStaking,
+    functionName: 'symbol',
+    abi: contractAbiTokenStaking,
+  }) as { data: string | undefined }
+
+  const { data: balanceOf } = useReadContract({
+    address: contractAddressTokenStaking,
+    abi: contractAbiTokenStaking,
+    functionName: 'balanceOf',
+    args: [address],
+  }) as { data: bigint | undefined }
+
+  // Функции стейкинга
+  const handleStake = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const formData = new FormData(e.currentTarget)
+    const stakeAmount = formData.get('stakeAmount') as string
+
+    try {
+      if (!stakeAmount || Number(stakeAmount) <= 0) throw new Error('Введите корректную сумму')
+      if (isBlacklisted) throw new Error('Ваш адрес в черном списке')
+
+      const amountWei = parseUnits(stakeAmount, 18)
+
+      // Сначала approve
+      const approveHash = await writeContractAsync({
+        address: contractAddressTokenStaking,
+        abi: contractAbiTokenStaking,
+        functionName: 'approve',
+        args: [contractAddressStaking, amountWei],
+      })
+
+      await publicClient?.waitForTransactionReceipt({ hash: approveHash })
+
+      // Затем стейкинг
+      const stakeHash = await writeContractAsync({
+        address: contractAddressStaking,
+        abi: contractAbiStaking,
+        functionName: 'stake',
+        args: [amountWei],
+      })
+
+      await publicClient?.waitForTransactionReceipt({ hash: stakeHash })
+
+      alert('🎉 Токены успешно застейканы!')
+    } catch (err) {
+      console.error('Ошибка при стейкинге:', err)
+      alert(`❌ ${err instanceof Error ? err.message : 'Ошибка при стейкинге'}`)
+    }
+  }
+
+  const handleWithdraw = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const formData = new FormData(e.currentTarget)
+    const withdrawAmount = formData.get('withdrawAmount') as string
+
+    try {
+      if (!withdrawAmount || Number(withdrawAmount) <= 0) throw new Error('Введите корректную сумму')
+      
+      const amountWei = parseUnits(withdrawAmount, 18)
+      const userBalance = userStakedBalance as bigint
+      
+      if (amountWei > userBalance) throw new Error('Недостаточно застейканых токенов')
+
+      setLoading(true)
+
+      const withdrawHash = await writeContractAsync({
+        address: contractAddressStaking,
+        abi: contractAbiStaking,
+        functionName: 'withdraw',
+        args: [amountWei],
+      })
+
+      await publicClient?.waitForTransactionReceipt({ hash: withdrawHash })
+
+      alert('🎉 Токены успешно выведены!')
+    } catch (err) {
+      console.error('Ошибка при выводе:', err)
+      alert(`❌ ${err instanceof Error ? err.message : 'Ошибка при выводе'}`)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleClaimRewards = async () => {
+    try {
+      setLoading(true)
+      
+      const claimHash = await writeContractAsync({
+        address: contractAddressStaking,
+        abi: contractAbiStaking,
+        functionName: 'getReward',
+        args: [],
+      })
+
+      await publicClient?.waitForTransactionReceipt({ hash: claimHash })
+
+      alert('🎉 Награды успешно получены!')
+    } catch (err) {
+      console.error('Ошибка при получении наград:', err)
+      alert('❌ Ошибка при получении наград.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleExit = async () => {
+    try {
+      setLoading(true)
+      
+      const exitHash = await writeContractAsync({
+        address: contractAddressStaking,
+        abi: contractAbiStaking,
+        functionName: 'exit',
+        args: [],
+      })
+
+      await publicClient?.waitForTransactionReceipt({ hash: exitHash })
+
+      alert('🎉 Все токены выведены и награды получены!')
+    } catch (err) {
+      console.error('Ошибка при выходе:', err)
+      alert('❌ Ошибка при выходе из стейкинга.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Форматирование чисел
+  const formatTokenAmount = (amount: bigint | undefined) => {
+    if (!amount) return '0'
+    return formatUnits(amount, 18)
+  }
+
+  const formatTime = (seconds: number) => {
+    const days = Math.floor(seconds / (24 * 60 * 60))
+    const hours = Math.floor((seconds % (24 * 60 * 60)) / (60 * 60))
+    return `${days}d ${hours}h`
+  }
+
+  // Расчет оставшегося времени до окончания периода наград
+  const getTimeUntilPeriodFinish = () => {
+    if (!periodFinish) return null
+    const now = Math.floor(Date.now() / 1000)
+    const timeLeft = Number(periodFinish) - now
+    return timeLeft > 0 ? timeLeft : 0
+  }
+
+  const timeUntilFinish = getTimeUntilPeriodFinish()
+
+  const sectionRef = useRef(null)
+
+  return (
+    <section
+      ref={sectionRef}
+      className='overflow-x-clip p-10 py-24'
+      style={{ position: 'relative' }}
+    >
+      <div className='container'>
+        <div className='section-heading w-full'>
+          <div className='flex justify-center'>
+            <div className='tag'>
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+              >
+                Staking Platform
+              </motion.button>
+            </div>
+          </div>
+        </div>
+
+        <div className='relative text-center'>
+          <motion.div
+            className='section-title pt-10 text-center text-2xl font-bold md:text-3xl'
+            initial={{ opacity: 0, y: -50 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 50 }}
+            transition={{ duration: 1 }}
+          >
+            <h1>Staking Rewards!</h1>
+          </motion.div>
+        </div>
+
+        <div className='relative'>
+          <p className='section-description relative mt-5 w-full text-center'>
+            Stake your tokens and earn rewards with flexible withdrawal options
+          </p>
+          
+          {/* Staking Statistics */}
+          <div className='grid grid-cols-1 md:grid-cols-3 gap-6 mt-8'>
+            {/* Total Staked Card */}
+            <div className='bg-base-100 rounded-lg p-6 shadow-lg'>
+              <h3 className='text-lg font-semibold text-gray-900'>Total Value Staked</h3>
+              <p className='text-2xl font-bold mt-2'>
+                {totalStaked ? formatTokenAmount(totalStaked) : '0'} {symbol}
+              </p>
+            </div>
+
+            {/* APR Card */}
+            <div className='bg-base-100 rounded-lg p-6 shadow-lg'>
+              <h3 className='text-lg font-semibold text-gray-900'>Current APR</h3>
+              <p className='text-2xl font-bold mt-2 text-green-500'>
+                {apr ? `${apr.toFixed(2)}%` : '0%'}
+              </p>
+            </div>
+
+            {/* Rewards Period Card */}
+            <div className='bg-base-100 rounded-lg p-6 shadow-lg'>
+              <h3 className='text-lg font-semibold text-gray-900'>Rewards Period</h3>
+              <p className='text-lg font-bold mt-2'>
+                {timeUntilFinish !== null ? formatTime(timeUntilFinish) : 'Loading...'}
+              </p>
+              <p className='text-sm text-orange-800'>remaining</p>
+            </div>
+          </div>
+
+          {/* User Staking Info */}
+          <div className='collapse-plus bg-base-100 collapse p-6 mt-8 text-center'>
+            <div className='my-4 h-1 bg-gradient-to-r from-transparent via-gray-400 to-transparent'></div>
+            
+            <h3 className='text-xl font-bold mb-4'>
+              Your Staking Dashboard
+            </h3>
+
+            {isBlacklisted && (
+              <div className='bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4'>
+                ⚠️ Your address is blacklisted from staking
+              </div>
+            )}
+
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-6 mb-6'>
+              {/* Wallet Balance */}
+              <div className='bg-gray-50 rounded-lg p-4'>
+                <h4 className='font-semibold text-gray-600'>Wallet Balance</h4>
+                <p className='text-lg  text-gray-600 font-bold mt-2'>
+                  {balanceOf ? formatTokenAmount(balanceOf) : '0'} {symbol}
+                </p>
+              </div>
+
+              {/* Staked Balance */}
+              <div className='bg-gray-50 rounded-lg p-4'>
+                <h4 className='font-semibold text-gray-600'>Staked Balance</h4>
+                <p className='text-lg  text-gray-600 font-bold mt-2'>
+                  {userStakedBalance ? formatTokenAmount(userStakedBalance) : '0'} {symbol}
+                </p>
+              </div>
+
+              {/* Pending Rewards */}
+              <div className='bg-gray-50 rounded-lg p-4'>
+                <h4 className='font-semibold text-gray-600'>Pending Rewards</h4>
+                <p className='text-lg font-bold mt-2 text-green-500'>
+                  {userRewards ? formatTokenAmount(userRewards) : '0'} {symbol}
+                </p>
+              </div>
+
+              {/* Withdrawal Info */}
+              <div className='bg-gray-50 rounded-lg p-4'>
+                <h4 className='font-semibold text-gray-600'>Withdrawal Status</h4>
+                <p className={`text-lg font-bold mt-2 ${canWithdrawWithoutFee() ? 'text-green-500' : 'text-orange-500'}`}>
+                  {canWithdrawWithoutFee() ? 'No Fees' : `${totalFees ? Number(totalFees) : 0}% Fee`}
+                </p>
+                {userLastStakedTime && holdingTime && (
+                  <p className='text-sm text-gray-500'>
+                    Staked: {new Date(Number(userLastStakedTime) * 1000).toLocaleDateString()}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Staking Actions */}
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-6 mt-6'>
+              {/* Stake Form */}
+              <form onSubmit={handleStake} className='space-y-4'>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                    Amount to Stake
+                  </label>
+                  <input
+                    type='number'
+                    name='stakeAmount'
+                    step='0.001'
+                    min='0'
+                    placeholder='0.0'
+                    className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500'
+                    required
+                    disabled={isBlacklisted || loading}
+                  />
+                </div>
+                <motion.button
+                  type='submit'
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  className='w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition-colors disabled:bg-gray-400'
+                  disabled={loading || isBlacklisted}
+                >
+                  {loading ? 'Processing...' : 'Stake Tokens'}
+                </motion.button>
+              </form>
+
+              {/* Withdraw Form */}
+              <form onSubmit={handleWithdraw} className='space-y-4'>
+                <div>
+                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                    Amount to Withdraw
+                  </label>
+                  <input
+                    type='number'
+                    name='withdrawAmount'
+                    step='0.001'
+                    min='0'
+                    placeholder='0.0'
+                    className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500'
+                    required
+                    disabled={loading || !userStakedBalance || userStakedBalance === BigInt(0)}
+                  />
+                </div>
+                <motion.button
+                  type='submit'
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  className='w-full bg-orange-600 text-white py-2 px-4 rounded-md hover:bg-orange-700 transition-colors disabled:bg-gray-400'
+                  disabled={loading || !userStakedBalance || userStakedBalance === BigInt(0)}
+                >
+                  {loading ? 'Processing...' : 'Withdraw'}
+                </motion.button>
+              </form>
+            </div>
+
+            {/* Reward and Exit Actions */}
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mt-6'>
+              <motion.button
+                onClick={handleClaimRewards}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className='w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition-colors disabled:bg-gray-400'
+                disabled={loading || !userRewards || userRewards === BigInt(0)}
+              >
+                {loading ? 'Processing...' : 'Claim Rewards'}
+              </motion.button>
+
+              <motion.button
+                onClick={handleExit}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className='w-full bg-purple-600 text-white py-2 px-4 rounded-md hover:bg-purple-700 transition-colors disabled:bg-gray-400'
+                disabled={loading || !userStakedBalance || userStakedBalance === BigInt(0)}
+              >
+                {loading ? 'Processing...' : 'Exit (Withdraw All + Claim)'}
+              </motion.button>
+            </div>
+
+            {/* Fee Information */}
+            {totalFees && Number(totalFees) > 0 && (
+              <div className='mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg'>
+                <p className='text-sm text-yellow-800'>
+                  ⚠️ Early withdrawal fee: {Number(totalFees)}% applies if withdrawn before {holdingTime ? (Number(holdingTime) / (24 * 60 * 60)) : 30} days
+                </p>
+              </div>
+            )}
+
+            <div className='my-4 h-1 bg-gradient-to-r from-transparent via-gray-400 to-transparent'></div>
+          </div>
+
+          {/* Contract Info */}
+          <div className='collapse-plus bg-base-100 collapse p-4 text-center mt-6'>
+            <div className='my-4 h-1 bg-gradient-to-r from-transparent via-gray-400 to-transparent'></div>
+            <h3 className='text-xl font-bold'>Contract Information</h3>
+            <p className='text-lg font-semibold mt-2'>
+              {name?.toString()} ({symbol})
+            </p>
+            <p className='text-sm mt-2'>
+              {isSepolia ? (
+                <a
+                  href={`https://sepolia.etherscan.io/address/${contractAddressStaking}`}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='text-black hover:text-white'
+                >
+                  Staking Contract: {isMobile ? shortenAddress(contractAddressStaking) : contractAddressStaking}
+                </a>
+              ) : (
+                'ONLY SEPOLIA NETWORK'
+              )}
+            </p>
+            <div className='my-4 h-1 bg-gradient-to-r from-transparent via-gray-400 to-transparent'></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

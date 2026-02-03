@@ -1,0 +1,294 @@
+"use client";
+
+import React, { useState, useMemo } from "react";
+import { useAccount, usePublicClient, useReadContract, useWriteContract } from "wagmi";
+import { parseEther, formatEther } from "viem";
+import { contractAbiStaking, contractAbiTokenStaking } from "~~/components/contract";
+import { contractAddressStaking, contractAddressTokenStaking } from "~~/components/contract";
+import { formatUnits } from "viem";
+
+export default function StakingDashboard() {
+  const { address } = useAccount();
+  const publicClient = usePublicClient();
+
+  const [timestamp, setTimestamp] = useState("");
+  const [newFees, setNewFees] = useState("");
+  const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [stakeAmount, setStakeAmount] = useState("");
+  const [unstakeAmount, setUnstakeAmount] = useState("");
+  const [isApproving, setIsApproving] = useState(false);
+
+  const { writeContractAsync } = useWriteContract();
+
+  // === ЧТЕНИЕ ДАННЫХ ===
+  const { data: ownerRaw } = useReadContract({
+    abi: contractAbiStaking,
+    address: contractAddressStaking,
+    functionName: "owner",
+  }) as { data?: string };
+
+  const { data: rewardRateRaw } = useReadContract({
+    abi: contractAbiStaking,
+    address: contractAddressStaking,
+    functionName: "rewardRate",
+  }) as { data?: bigint };
+
+  const { data: totalSupplyRaw } = useReadContract({
+    abi: contractAbiStaking,
+    address: contractAddressStaking,
+    functionName: "totalSupply",
+  }) as { data?: bigint };
+
+  const { data: balanceOfRaw } = useReadContract({
+    abi: contractAbiStaking,
+    address: contractAddressStaking,
+    functionName: "balanceOf",
+    args: [address],
+  }) as { data?: bigint };
+
+  const balanceOf = balanceOfRaw ?? 0n;
+
+  const { data: earnedRaw } = useReadContract({
+    abi: contractAbiStaking,
+    address: contractAddressStaking,
+    functionName: "earned",
+    args: [address],
+  }) as { data?: bigint };
+
+  const earned = earnedRaw ?? 0n;
+  const rewardRate = rewardRateRaw ?? 0n;
+  const totalSupply = totalSupplyRaw ?? 0n;
+  const owner = ownerRaw ?? "";
+
+  const apy = useMemo(() => {
+    if (totalSupply === 0n) return 0;
+    const secondsInYear = 365n * 24n * 60n * 60n;
+    const apyValue = (rewardRate * secondsInYear * 10000n) / totalSupply;
+    return Number(apyValue) / 100;
+  }, [rewardRate, totalSupply]);
+
+  const isOwner = address?.toLowerCase() === owner.toLowerCase();
+
+  // === OWNER ACTIONS ===
+  async function handleUpdatePeriod() {
+    if (!timestamp) return alert("Введите timestamp!");
+    const tx = await writeContractAsync({
+      abi: contractAbiStaking,
+      address: contractAddressStaking,
+      functionName: "updatePeriodFinish",
+      args: [BigInt(timestamp)],
+    });
+    if (!publicClient) return;
+    await publicClient.waitForTransactionReceipt({ hash: tx as `0x${string}` });
+  }
+
+  async function handleUpdateFees() {
+    if (!newFees) return alert("Введите сумму!");
+    const tx = await writeContractAsync({
+      abi: contractAbiStaking,
+      address: contractAddressStaking,
+      functionName: "updateFees",
+      args: [parseEther(newFees)],
+    });
+    if (!publicClient) return;
+    await publicClient.waitForTransactionReceipt({ hash: tx as `0x${string}` });
+  }
+
+  async function handleWithdraw() {
+    if (!withdrawAmount) return alert("Введите сумму!");
+    const tx = await writeContractAsync({
+      abi: contractAbiStaking,
+      address: contractAddressStaking,
+      functionName: "withdraw",
+      args: [parseEther(withdrawAmount)],
+    });
+    if (!publicClient) return;
+    await publicClient.waitForTransactionReceipt({ hash: tx as `0x${string}` });
+  }
+
+  // === USER ACTIONS ===
+  async function handleStake() {
+    if (!stakeAmount) return alert("Введите сумму для стейка!");
+    if (!publicClient) return;
+
+    const amount = parseEther(stakeAmount);
+
+    // Проверяем allowance
+    const allowance = await publicClient.readContract({
+      abi: contractAbiTokenStaking,
+      address: contractAddressTokenStaking,
+      functionName: "allowance",
+      args: [address!, contractAddressStaking],
+    }) as bigint;
+
+    // Если недостаточно, делаем approve
+    if (allowance < amount) {
+      setIsApproving(true);
+      const txApprove = await writeContractAsync({
+        abi: contractAbiTokenStaking,
+        address: contractAddressTokenStaking,
+        functionName: "approve",
+        args: [contractAddressStaking, amount],
+      });
+      await publicClient.waitForTransactionReceipt({ hash: txApprove as `0x${string}` });
+      setIsApproving(false);
+    }
+
+    // Теперь stake
+    const txStake = await writeContractAsync({
+      abi: contractAbiStaking,
+      address: contractAddressStaking,
+      functionName: "stake",
+      args: [amount],
+    });
+    await publicClient.waitForTransactionReceipt({ hash: txStake as `0x${string}` });
+  }
+
+  async function handleUnstake() {
+    if (!unstakeAmount) return alert("Введите сумму для анстейка!");
+    if (!publicClient) return;
+
+    const amount = parseEther(unstakeAmount);
+    const tx = await writeContractAsync({
+      abi: contractAbiStaking,
+      address: contractAddressStaking,
+      functionName: "withdraw",
+      args: [amount],
+    });
+    await publicClient.waitForTransactionReceipt({ hash: tx as `0x${string}` });
+  }
+
+  async function handleClaimReward() {
+    if (!publicClient) return;
+    const tx = await writeContractAsync({
+      abi: contractAbiStaking,
+      address: contractAddressStaking,
+      functionName: "getReward",
+    });
+    await publicClient.waitForTransactionReceipt({ hash: tx as `0x${string}` });
+  }
+
+  return (
+    <div className="p-8 max-w-4xl mx-auto space-y-8">
+      {/* Основная статистика */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
+        <div className="bg-gray-900 text-white rounded-2xl p-6 shadow-md">
+          <h3 className="text-sm uppercase text-gray-400">APY</h3>
+          <p className="text-3xl font-semibold">{apy.toFixed(2)}%</p>
+        </div>
+
+        <div className="bg-gray-900 text-white rounded-2xl p-6 shadow-md">
+          <h3 className="text-sm uppercase text-gray-400">Total Supply</h3>
+          <p className="text-3xl font-semibold">{formatEther(totalSupply)}</p>
+        </div>
+
+        <div className="bg-gray-900 text-white rounded-2xl p-6 shadow-md">
+          <h3 className="text-sm uppercase text-gray-400">Reward Rate</h3>
+          <p className="text-3xl font-semibold">{formatEther(rewardRate)}</p>
+        </div>
+      </div>
+
+      {/* User Stake Panel */}
+      <div className="bg-gray-800 border border-gray-700 rounded-2xl p-6 space-y-4">
+        <h2 className="text-xl font-bold text-white">💰 Your Stake</h2>
+        <p>Balance: {formatUnits(balanceOf, 18)} tokens</p>
+        <p>Earned Rewards: {formatUnits(earned, 18)} tokens</p>
+
+        <div className="flex flex-col sm:flex-row gap-4">
+          <input
+            type="text"
+            placeholder="Stake amount"
+            value={stakeAmount}
+            onChange={(e) => setStakeAmount(e.target.value)}
+            className="input input-bordered w-full bg-gray-900 text-white"
+          />
+          <button
+            onClick={handleStake}
+            disabled={isApproving}
+            className="btn btn-primary bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-4 py-2"
+          >
+            {isApproving ? "Approving..." : "Stake"}
+          </button>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-4">
+          <input
+            type="text"
+            placeholder="Unstake amount"
+            value={unstakeAmount}
+            onChange={(e) => setUnstakeAmount(e.target.value)}
+            className="input input-bordered w-full bg-gray-900 text-white"
+          />
+          <button
+            onClick={handleUnstake}
+            className="btn btn-primary bg-red-600 hover:bg-red-700 text-white rounded-xl px-4 py-2"
+          >
+            Unstake
+          </button>
+        </div>
+
+        <button
+          onClick={handleClaimReward}
+          className="btn btn-primary bg-green-600 hover:bg-green-700 text-white rounded-xl px-4 py-2"
+        >
+          Claim Reward
+        </button>
+      </div>
+
+      {/* Панель владельца */}
+      {isOwner && (
+        <div className="bg-gray-800 border border-gray-700 rounded-2xl p-6 space-y-4">
+          <h2 className="text-xl font-bold text-white mb-4">🧙‍♂️ Owner Panel</h2>
+
+          <div className="flex flex-col sm:flex-row gap-4">
+            <input
+              type="number"
+              placeholder="timestamp"
+              value={timestamp}
+              onChange={(e) => setTimestamp(e.target.value)}
+              className="input input-bordered w-full bg-gray-900 text-white"
+            />
+            <button
+              onClick={handleUpdatePeriod}
+              className="btn btn-primary bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-4 py-2"
+            >
+              Update PeriodFinish
+            </button>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-4">
+            <input
+              type="text"
+              placeholder="New Fees (ETH)"
+              value={newFees}
+              onChange={(e) => setNewFees(e.target.value)}
+              className="input input-bordered w-full bg-gray-900 text-white"
+            />
+            <button
+              onClick={handleUpdateFees}
+              className="btn btn-primary bg-green-600 hover:bg-green-700 text-white rounded-xl px-4 py-2"
+            >
+              Update Fees
+            </button>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-4">
+            <input
+              type="text"
+              placeholder="Withdraw amount"
+              value={withdrawAmount}
+              onChange={(e) => setWithdrawAmount(e.target.value)}
+              className="input input-bordered w-full bg-gray-900 text-white"
+            />
+            <button
+              onClick={handleWithdraw}
+              className="btn btn-primary bg-red-600 hover:bg-red-700 text-white rounded-xl px-4 py-2"
+            >
+              Withdraw Tokens
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
